@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="uk"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Облік етапів</title>
+<script>
+/* ===== НАЛАШТУВАННЯ: заповни після кроків з інструкції ===== */
+const API_URL = 'ВСТАВ_АДРЕСУ_СКРИПТА/exec';
+const CLIENT_ID = 'ВАШ_CLIENT_ID.apps.googleusercontent.com';
+</script>
+<script src="https://accounts.google.com/gsi/client" async></script>
+<style>
+:root{color-scheme:light;--bg:#F1F5F9;--card:#fff;--ink:#0F172A;--mut:#475569;--line:#CBD5E1;--acc:#1D4ED8}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 -apple-system,system-ui,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+button,input{font:inherit;color:inherit}
+header{position:sticky;top:0;z-index:5;background:var(--ink);color:#fff;padding:10px 14px;display:flex;align-items:center;gap:8px}
+header h1{font-size:17px;margin:0;flex:1;line-height:1.2}
+header small{display:block;font-size:13px;font-weight:400;opacity:.85}
+.hb{background:#fff;color:var(--ink);border:0;border-radius:10px;min-height:40px;padding:0 12px;font-weight:600}
+.hb[hidden]{display:none}
+main{max-width:640px;margin:0 auto;padding:12px 12px 110px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px}
+.dates{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+label.cap{display:block;font-size:13px;color:var(--mut);margin-bottom:4px}
+.dates input,.field{-webkit-appearance:none;appearance:none;width:100%;height:44px;border:1px solid var(--line);border-radius:10px;padding:0 10px;background:#fff;text-align:left;font-size:16px}
+.row{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line)}
+.row:first-child{border-top:0}
+.code{font-weight:700;min-width:44px}
+.nm{flex:1;font-size:14px;color:var(--mut)}
+.q{display:flex;align-items:center;gap:4px}
+.q button{width:40px;height:44px;border:1px solid var(--line);border-radius:10px;background:#fff;font-size:20px}
+.q input{width:60px;height:44px;border:1px solid var(--line);border-radius:10px;text-align:center;font-size:17px;font-weight:600}
+.x{border:0;background:none;color:var(--mut);font-size:13px;text-decoration:underline;min-height:44px;padding:0 4px}
+.add{width:100%;min-height:48px;border:2px dashed var(--acc);border-radius:12px;background:#fff;color:var(--acc);font-weight:700}
+.empty{color:var(--mut);text-align:center;padding:18px 6px}
+.bar{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);padding:10px 12px calc(10px + env(safe-area-inset-bottom))}
+.bar:empty,.bar>div:empty{display:none}
+.bar div{max-width:640px;margin:0 auto;display:flex;gap:8px}
+.main{flex:1;width:100%;min-height:50px;border:0;border-radius:12px;background:var(--acc);color:#fff;font-weight:700;font-size:17px}
+.main:disabled{background:#94A3B8}
+.sec{min-height:44px;border:2px solid #94A3B8;border-radius:10px;background:#fff;padding:0 12px;font-weight:600}
+.dark{min-height:44px;border:0;border-radius:10px;background:var(--ink);color:#fff;padding:0 12px;font-weight:600}
+.search{width:100%;height:46px;border:1px solid var(--line);border-radius:12px;padding:0 12px;font-size:16px;margin-bottom:8px}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:6px;scrollbar-width:none}
+.tabs button{flex:none;min-height:40px;border:1px solid var(--line);border-radius:20px;background:#fff;padding:0 12px;font-size:14px}
+.tabs button[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink);font-weight:700}
+.pick{width:100%;display:flex;align-items:center;gap:8px;text-align:left;border:0;border-top:1px solid var(--line);background:none;padding:10px 2px;min-height:52px}
+.pick:first-child{border-top:0}
+.pick .st{font-size:13px;font-weight:700;white-space:nowrap}
+.pick.on .st{background:var(--ink);color:#fff;border-radius:8px;padding:3px 8px}
+.pick:not(.on) .st{border:1px solid var(--acc);color:var(--acc);border-radius:8px;padding:2px 8px}
+.sub{font-size:13px;font-weight:700;color:var(--mut);padding:10px 2px 2px}
+pre{white-space:pre-wrap;font:16px/1.5 ui-monospace,Menlo,monospace;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px;margin:8px 0}
+.tg{display:flex;align-items:center;justify-content:center;min-height:50px;border-radius:12px;background:var(--acc);color:#fff;font-weight:700;text-decoration:none;margin:8px 0}
+.cp{width:100%;min-height:48px;border:1px solid var(--line);border-radius:12px;background:#fff;font-weight:600}
+.note{font-size:13px;color:var(--mut);margin:6px 0}
+h2{font-size:17px;margin:0 0 6px}
+.big{font-size:24px;line-height:1.2;margin:4px 0 8px}
+details summary{list-style:none;display:flex;gap:8px;align-items:center;min-height:44px;cursor:pointer}
+details summary::-webkit-details-marker{display:none}
+details summary b{flex:1}
+.btns{display:flex;gap:8px;margin-top:8px}.btns>*{flex:1}
+.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:10px;font-size:15px;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw}
+.toast.on{opacity:1}
+.alert{border:2px solid var(--ink)}
+#gbtn{display:flex;justify-content:center;min-height:48px;margin:10px 0}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+@media(prefers-reduced-motion:reduce){.toast{transition:none}}
+</style></head><body>
+<header><h1 id="ttl">Облік етапів<small id="sub"></small></h1><button class="hb" id="nav2" type="button" hidden></button><button class="hb" id="nav" type="button" hidden></button></header>
+<main id="app"><div class="card empty">Завантаження…</div></main>
+<div class="bar" id="barw"><div id="bar"></div></div>
+<div class="toast" id="toast" role="status"></div>
+<script>
+{
+const MON = ['січня','лютого','березня','квітня','травня','червня','липня','серпня','вересня','жовтня','листопада','грудня'];
+const MON1 = ['Січень','Лютий','Березень','Квітень','Травень','Червень','Липень','Серпень','Вересень','Жовтень','Листопад','Грудень'];
+const K = { draft: 'etapy.draft.v1', hist: 'etapy.history.v1', token: 'etapy.token', stages: 'etapy.stages.v2' };
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad = n => String(n).padStart(2, '0');
+const today = () => { const d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); };
+const load = (k, def) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : def; } catch (e) { return def; } };
+const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+const uid = () => (self.crypto && crypto.randomUUID) ? crypto.randomUUID() : 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+
+let token = load(K.token, '');
+let me = null;                       // {status, name, email}
+let SHEETS = (load(K.stages, null) || {}).sheets || [];
+let NAMES = {};
+let draft = load(K.draft, null) || { items: [], from: today(), to: today() };
+if (!draft.items.length) { draft.from = today(); draft.to = today(); }
+let hist = load(K.hist, []);
+let view = 'loading', tab = '', q = '', sent = null, busy = false;
+let adm = null, admTab = 'req', admMonth = '', confirmPublish = false;
+
+function setStages(sheets, version) {
+  SHEETS = sheets || []; NAMES = {};
+  SHEETS.forEach(s => s.r.forEach(r => { if (r[0]) NAMES[r[0]] = r[1]; }));
+  if (!SHEETS.some(s => s.n === tab)) tab = SHEETS[0] ? SHEETS[0].n : '';
+  if (version !== undefined) save(K.stages, { version, sheets: SHEETS });
+}
+setStages(SHEETS);
+
+/* ---------- текст звіту ---------- */
+const parse = s => { const [y, m, d] = s.split('-').map(Number); return { y, m, d }; };
+function dateText(f, t) {
+  if (!f) return ''; if (!t || t < f) t = f;
+  const a = parse(f), b = parse(t);
+  if (f === t) return a.d + ' ' + MON[a.m - 1];
+  if (a.m === b.m && a.y === b.y) return a.d + '–' + b.d + ' ' + MON[b.m - 1];
+  return a.d + ' ' + MON[a.m - 1] + ' – ' + b.d + ' ' + MON[b.m - 1];
+}
+const reportText = (items, f, t) => items.map(i => i.code + ' — ' + i.qty + ' шт.').join('\n') + '\n\nДата виконання: ' + dateText(f, t);
+const plural = (n, a, b, c) => { const x = n % 10, y = n % 100; return n + ' ' + (x === 1 && y !== 11 ? a : x >= 2 && x <= 4 && (y < 12 || y > 14) ? b : c); };
+const stagesWord = n => plural(n, 'етап', 'етапи', 'етапів');
+function toast(m) { const t = $('toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('on'), 2600); }
+const persist = () => save(K.draft, draft);
+
+/* ---------- сервер і вхід ---------- */
+function tokenValid(t) {
+  try { const p = JSON.parse(atob(t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))); return p.exp * 1000 > Date.now() + 60000 ? p : null; } catch (e) { return null; }
+}
+async function api(action, data) {
+  const res = await fetch(API_URL, { method: 'POST', body: JSON.stringify(Object.assign({ action, token }, data || {})) });
+  const j = await res.json();
+  if (!j.ok) {
+    if (j.error === 'auth') { token = ''; save(K.token, ''); showLogin('Потрібно увійти ще раз.'); }
+    const e = new Error(j.error || 'error'); e.code = j.error; throw e;
+  }
+  return j;
+}
+function onCredential(r) { token = r.credential; save(K.token, token); start(); }
+function initGoogle() {
+  if (!window.google || !google.accounts) { setTimeout(initGoogle, 200); return; }
+  google.accounts.id.initialize({ client_id: CLIENT_ID, callback: onCredential, auto_select: true, cancel_on_tap_outside: false });
+  if (view === 'login') renderLogin();
+}
+function showLogin(msg) { view = 'login'; render(); if (msg) toast(msg); }
+
+async function start() {
+  if (!token || !tokenValid(token)) { showLogin(); return; }
+  view = 'loading'; render();
+  try {
+    me = await api('me');
+    if (me.status === 'new') { view = 'join'; render(); return; }
+    if (me.status === 'pending') { view = 'pending'; render(); return; }
+    if (me.status === 'off') { view = 'off'; render(); return; }
+    view = 'day'; render();
+    api('stages').then(s => { setStages(s.sheets, s.version); render(); }).catch(() => {});
+  } catch (e) { if (e.code !== 'auth') { view = 'error'; render(); } }
+}
+
+/* ---------- шапка ---------- */
+function head(title, sub, nav, onNav, nav2, onNav2) {
+  $('ttl').innerHTML = esc(title) + '<small>' + esc(sub || '') + '</small>';
+  const b = $('nav'); b.hidden = !nav; b.textContent = nav || ''; b.onclick = onNav || null;
+  const c = $('nav2'); c.hidden = !nav2; c.textContent = nav2 || ''; c.onclick = onNav2 || null;
+}
+const setBar = h => { $('bar').innerHTML = h || ''; };
+const go = v => () => { view = v; window.scrollTo(0, 0); render(); };
+
+/* ---------- екрани входу ---------- */
+function renderLogin() {
+  head('Облік етапів', ''); setBar('');
+  $('app').innerHTML = '<div class="card"><p class="big"><b>Вхід для працівників</b></p><p>Увійди зі свого Google-акаунта. Якщо ти тут уперше, адміністратор отримає запит і підтвердить доступ.</p><div id="gbtn"></div></div>';
+  if (window.google && google.accounts) {
+    google.accounts.id.renderButton($('gbtn'), { theme: 'outline', size: 'large', text: 'signin_with', shape: 'rectangular', width: 280 });
+    google.accounts.id.prompt();
+  }
+}
+function renderJoin() {
+  const p = tokenValid(token) || {};
+  head('Новий працівник', me ? me.email : ''); 
+  $('app').innerHTML = '<div class="card"><p class="big"><b>Запит на доступ</b></p><p>Напиши, як тебе звати. Адміністратор побачить запит і підтвердить доступ.</p>' +
+    '<label class="cap" for="nm">Ім\u2019я та прізвище</label><input class="field" id="nm" maxlength="60" autocomplete="name"></div>';
+  $('nm').value = p.name || '';
+  setBar('<button class="main" id="jn" type="button">Надіслати запит</button>');
+  $('jn').onclick = async () => {
+    const name = $('nm').value.trim(); if (!name) { toast('Впиши ім\u2019я'); return; }
+    $('jn').disabled = true;
+    try { await api('join', { name }); view = 'pending'; render(); } catch (e) { toast('Не вдалося надіслати, спробуй ще раз'); $('jn').disabled = false; }
+  };
+}
+function renderPending() {
+  head('Облік етапів', me ? me.email : '', 'Вийти', logout);
+  $('app').innerHTML = '<div class="card"><p class="big"><b>Запит надіслано</b></p><p>Адміністратор скоро підтвердить твій доступ. Після цього тут відкриється сторінка звіту.</p><p class="note">Статус: очікує підтвердження</p></div>';
+  setBar('<button class="main" id="rc" type="button">Перевірити ще раз</button>');
+  $('rc').onclick = start;
+}
+function renderOff() {
+  head('Облік етапів', me ? me.email : '', 'Вийти', logout); setBar('');
+  $('app').innerHTML = '<div class="card"><p class="big"><b>Доступ вимкнено</b></p><p>Звернися до адміністратора.</p></div>';
+}
+function logout() {
+  token = ''; save(K.token, ''); me = null;
+  try { google.accounts.id.disableAutoSelect(); } catch (e) {}
+  showLogin();
+}
+
+/* ---------- звіт працівника ---------- */
+function dayHead() {
+  const n = draft.items.filter(i => i.qty > 0).length;
+  const pcs = draft.items.reduce((s, i) => s + (i.qty || 0), 0);
+  const isAdm = me && me.status === 'admin';
+  head(sent ? 'Звіт готовий' : 'Звіт: ' + dateText(draft.from, draft.to), 'У звіті: ' + stagesWord(n) + ', ' + pcs + ' шт.',
+    'Історія', go('hist'), isAdm ? 'Кабінет' : '', isAdm ? openAdmin : null);
+}
+function renderDay() {
+  dayHead();
+  if (sent) {
+    $('app').innerHTML = '<div class="card"><b>Текст для групи</b><pre id="txt"></pre>' +
+      '<a class="tg" id="tg" target="_blank" rel="noopener">Надіслати в Telegram ↗</a>' +
+      '<button class="cp" id="cp" type="button">Скопіювати текст</button>' +
+      '<p class="note">Відкриється Telegram з готовим текстом, далі виберіть групу.</p></div>';
+    $('txt').textContent = sent.text;
+    $('tg').href = 'https://t.me/share/url?url=' + encodeURIComponent(sent.text);
+    $('cp').onclick = () => copy(sent.text);
+    setBar('<button class="main" id="nw" type="button">Почати новий звіт</button>');
+    $('nw').onclick = () => { sent = null; render(); };
+    return;
+  }
+  let h = '<div class="card dates"><div><label class="cap" for="from">З</label><input type="date" id="from"></div><div><label class="cap" for="to">По</label><input type="date" id="to"></div></div><div class="card">';
+  if (!draft.items.length) h += '<div class="empty">Ще нічого не додано</div>';
+  draft.items.forEach((it, i) => {
+    h += '<div class="row"><span class="code">' + esc(it.code) + '</span><span class="nm">' + esc(NAMES[it.code] || 'немає в списку етапів') + '</span>' +
+      '<span class="q"><button type="button" data-d="-1" data-i="' + i + '" aria-label="Менше">−</button>' +
+      '<input id="q' + i + '" inputmode="numeric" pattern="[0-9]*" data-i="' + i + '" value="' + (it.qty || '') + '" aria-label="Кількість ' + esc(it.code) + '">' +
+      '<button type="button" data-d="1" data-i="' + i + '" aria-label="Більше">+</button></span>' +
+      '<button class="x" type="button" data-r="' + i + '">Прибрати</button></div>';
+  });
+  h += '</div><button class="add" id="add" type="button">+ Додати етапи</button>';
+  $('app').innerHTML = h;
+  $('from').value = draft.from; $('to').value = draft.to;
+  $('from').onchange = e => { draft.from = e.target.value || today(); if (draft.to < draft.from) draft.to = draft.from; persist(); render(); };
+  $('to').onchange = e => { draft.to = e.target.value || draft.from; if (draft.to < draft.from) draft.to = draft.from; persist(); render(); };
+  $('add').onclick = () => { view = 'add'; q = ''; window.scrollTo(0, 0); render(); };
+  $('app').querySelectorAll('[data-d]').forEach(b => b.onclick = () => { const it = draft.items[b.dataset.i]; it.qty = Math.max(0, (it.qty || 0) + Number(b.dataset.d)); persist(); render(); });
+  $('app').querySelectorAll('[data-r]').forEach(b => b.onclick = () => { draft.items.splice(b.dataset.r, 1); persist(); render(); });
+  $('app').querySelectorAll('input[data-i]').forEach(inp => {
+    inp.onfocus = () => setTimeout(() => inp.select(), 0);
+    inp.oninput = () => { draft.items[inp.dataset.i].qty = Math.min(100000, parseInt(inp.value.replace(/\D/g, ''), 10) || 0); persist(); dayHead(); sendBar(); };
+  });
+  sendBar();
+}
+function sendBar() {
+  const n = draft.items.filter(i => i.qty > 0 && NAMES[i.code]).length;
+  setBar('<button class="main" id="send" type="button"' + (n && !busy ? '' : ' disabled') + '>' + (busy ? 'Надсилаю…' : n ? 'Відправити звіт' : 'Додайте етапи з кількістю') + '</button>');
+  $('send').onclick = sendReport;
+}
+async function sendReport() {
+  if (busy) return;
+  const items = draft.items.filter(i => i.qty > 0 && NAMES[i.code]).map(i => ({ code: i.code, qty: i.qty }));
+  if (!items.length) return;
+  if (!draft.rid) { draft.rid = uid(); persist(); }      // той самий ID при повторі, щоб не задвоїти
+  busy = true; sendBar();
+  try {
+    await api('report', { rid: draft.rid, from: draft.from, to: draft.to, items });
+    const text = reportText(items, draft.from, draft.to);
+    const d = new Date();
+    hist.unshift({ at: d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes()), from: draft.from, to: draft.to, items, text });
+    hist = hist.slice(0, 200); save(K.hist, hist);
+    sent = { text }; draft = { items: [], from: today(), to: today() }; persist();
+    window.scrollTo(0, 0);
+  } catch (e) {
+    if (e.code !== 'auth') toast(e.code === 'no_access' ? 'Доступ вимкнено адміністратором' : 'Не вдалося відправити. Звіт збережено, спробуй ще раз.');
+  }
+  busy = false; if (view === 'day') render();
+}
+
+function renderAdd() {
+  head('Додати етапи', 'Вибрано: ' + stagesWord(draft.items.length), 'Готово', go('day'));
+  const inRep = new Set(draft.items.map(i => i.code));
+  const ql = q.trim().toLowerCase();
+  let h = '<input class="search" id="s" type="search" placeholder="Пошук за кодом або назвою" value="' + esc(q) + '">';
+  if (!ql) h += '<div class="tabs">' + SHEETS.map((s, i) => '<button type="button" data-t="' + i + '" aria-pressed="' + (s.n === tab) + '">' + esc(s.n) + '</button>').join('') + '</div>';
+  h += '<div class="card">';
+  let cnt = 0;
+  SHEETS.forEach(s => {
+    if (!ql && s.n !== tab) return;
+    s.r.forEach(r => {
+      if (!r[0]) { if (!ql) h += '<div class="sub">' + esc(r[1]) + '</div>'; return; }
+      if (ql && !(r[0].toLowerCase().includes(ql) || r[1].toLowerCase().includes(ql))) return;
+      cnt++;
+      const on = inRep.has(r[0]);
+      h += '<button type="button" class="pick' + (on ? ' on' : '') + '" data-c="' + esc(r[0]) + '"><span class="code">' + esc(r[0]) + '</span><span class="nm">' + esc(r[1]) + (ql ? ' · ' + esc(s.n) : '') + '</span><span class="st">' + (on ? '✓ У звіті' : '+ Додати') + '</span></button>';
+    });
+  });
+  if (!cnt) h += '<div class="empty">' + (SHEETS.length ? 'Нічого не знайдено' : 'Етапи ще завантажуються…') + '</div>';
+  h += '</div>';
+  $('app').innerHTML = h;
+  const s = $('s');
+  s.oninput = () => { q = s.value; const p = s.selectionStart; renderAdd(); const n = $('s'); n.focus(); n.setSelectionRange(p, p); };
+  $('app').querySelectorAll('[data-t]').forEach(b => b.onclick = () => { tab = SHEETS[b.dataset.t].n; renderAdd(); });
+  $('app').querySelectorAll('[data-c]').forEach(b => b.onclick = () => {
+    const c = b.dataset.c, i = draft.items.findIndex(x => x.code === c);
+    if (i >= 0) draft.items.splice(i, 1); else draft.items.push({ code: c, qty: 1 });
+    persist(); const y = window.scrollY; renderAdd(); window.scrollTo(0, y);
+  });
+  setBar('<button class="main" id="done" type="button">Готово</button>');
+  $('done').onclick = go('day');
+}
+
+function renderHist() {
+  head('Історія', 'Звітів: ' + hist.length, 'Назад', go('day'));
+  let h = hist.length ? '' : '<div class="card empty">Тут з\u2019являться відправлені звіти</div>';
+  hist.forEach((r, i) => {
+    const pcs = r.items.reduce((s, x) => s + x.qty, 0);
+    h += '<details class="card"><summary><b>' + esc(dateText(r.from, r.to)) + '</b><span class="note">' + esc(stagesWord(r.items.length)) + ', ' + pcs + ' шт.</span></summary>' +
+      r.items.map(x => '<div class="row"><span class="code">' + esc(x.code) + '</span><span class="nm">' + esc(NAMES[x.code] || '') + '</span><b>' + x.qty + ' шт.</b></div>').join('') +
+      '<p class="note">Відправлено ' + esc(r.at) + '</p><button class="cp" type="button" data-h="' + i + '">Скопіювати текст</button></details>';
+  });
+  $('app').innerHTML = h;
+  $('app').querySelectorAll('[data-h]').forEach(b => b.onclick = () => copy(hist[b.dataset.h].text));
+  setBar('');
+}
+
+/* ---------- кабінет ---------- */
+async function openAdmin(action, extra) {
+  view = 'admin';
+  if (typeof action !== 'string') { action = 'admin'; extra = null; }
+  if (!adm) render();
+  busy = true; if (adm) render();
+  try { adm = await api(action, Object.assign({ month: admMonth }, extra || {})); admMonth = adm.month; }
+  catch (e) { if (e.code !== 'auth') toast('Не вдалося завантажити кабінет'); }
+  busy = false; confirmPublish = false; if (view === 'admin') render();
+}
+function renderAdmin() {
+  head('Кабінет', me ? me.email : '', 'До звіту', go('day'));
+  setBar('');
+  if (!adm) { $('app').innerHTML = '<div class="card empty">Завантаження…</div>'; return; }
+  const diffN = adm.diff ? adm.diff.added.length + adm.diff.removed.length + adm.diff.renamed.length : 0;
+  const T = [['req', 'Запити' + (adm.requests.length ? ' (' + adm.requests.length + ')' : '')], ['wk', 'Працівники'], ['st', 'Етапи' + (diffN ? ' (є зміни)' : '')], ['mo', 'Звіт']];
+  let h = '<div class="tabs">' + T.map(t => '<button type="button" data-at="' + t[0] + '" aria-pressed="' + (admTab === t[0]) + '">' + esc(t[1]) + '</button>').join('') + '</div>';
+  if (busy) h += '<p class="note">Оновлюю…</p>';
+  if (admTab === 'req') {
+    h += adm.requests.length ? '' : '<div class="card empty">Нових запитів немає</div>';
+    adm.requests.forEach(r => {
+      h += '<div class="card alert"><b>' + esc(r.name) + '</b><div class="note">' + esc(r.email) + (r.at ? ' · ' + esc(r.at) : '') + '</div>' +
+        '<div class="btns"><button class="dark" type="button" data-ap="' + esc(r.email) + '">✓ Підтвердити</button><button class="sec" type="button" data-rj="' + esc(r.email) + '">Відхилити</button></div></div>';
+    });
+  } else if (admTab === 'wk') {
+    h += '<div class="card"><h2>Працівники</h2>' + (adm.workers.length ? '' : '<div class="empty">Поки нікого</div>');
+    adm.workers.forEach(w => {
+      const on = w.status === 'active';
+      h += '<div class="row"><span class="nm" style="color:var(--ink)"><b>' + esc(w.name) + '</b><br><span class="note">' + esc(w.email) + ' · ' + (on ? 'активний' : 'вимкнено') + '</span></span>' +
+        '<button class="sec" type="button" data-tg="' + esc(w.email) + '">' + (on ? 'Вимкнути' : 'Увімкнути') + '</button></div>';
+    });
+    h += '</div>';
+  } else if (admTab === 'st') {
+    h += '<div class="card"><h2>Список етапів для працівників</h2><p class="note">Оновлено: ' + esc(adm.stagesUpdated || '—') + ' · етапів: ' + adm.stagesCount + '</p><p class="note">Остання автоперевірка таблиці: ' + esc(adm.lastCheck || 'ще не було') + '</p>';
+    if (diffN) {
+      const d = adm.diff, li = (arr, f) => arr.map(x => '<div class="row"><span class="nm" style="color:var(--ink)">' + f(x) + '</span></div>').join('');
+      h += '<p><b>У таблиці є зміни: ' + diffN + '</b>. Працівники бачать старий список, поки не натиснеш «Оновити».</p>';
+      if (d.added.length) h += '<h2>Додано</h2>' + li(d.added, x => '+ ' + esc(x[0]) + ' ' + esc(x[1]));
+      if (d.removed.length) h += '<h2>Прибрано</h2>' + li(d.removed, x => '− ' + esc(x[0]) + ' ' + esc(x[1]));
+      if (d.renamed.length) h += '<h2>Перейменовано</h2>' + li(d.renamed, x => esc(x[0]) + ': ' + esc(x[1]) + ' → ' + esc(x[2]));
+      h += '<button class="main" type="button" id="pub" style="margin-top:10px">' + (confirmPublish ? 'Точно оновити для всіх?' : 'Оновити етапи для всіх') + '</button>';
+    } else h += '<p>Змін у таблиці не знайдено.</p>';
+    h += '<button class="cp" type="button" id="chk" style="margin-top:8px">Перевірити таблицю зараз</button></div>';
+  } else {
+    const [y, m] = (adm.month || '').split('-').map(Number);
+    h += '<div class="card"><label class="cap" for="mon">Місяць</label><input class="field" type="month" id="mon" value="' + esc(adm.month) + '"></div>';
+    h += '<div class="card"><h2>' + esc((MON1[m - 1] || '') + ' ' + (y || '')) + '</h2>' + (adm.summary.length ? '' : '<div class="empty">Звітів за цей місяць немає</div>');
+    adm.summary.forEach(p => {
+      h += '<details><summary><b>' + esc(p.name) + '</b><span class="note">' + p.total + ' шт. · ' + plural(p.reports, 'звіт', 'звіти', 'звітів') + '</span></summary>' +
+        p.stages.map(s => '<div class="row"><span class="code">' + esc(s.code) + '</span><span class="nm">' + esc(s.name) + '</span><b>' + s.qty + ' шт.</b></div>').join('') + '</details>';
+    });
+    h += '</div>';
+  }
+  $('app').innerHTML = h;
+  $('app').querySelectorAll('[data-at]').forEach(b => b.onclick = () => { admTab = b.dataset.at; confirmPublish = false; render(); });
+  $('app').querySelectorAll('[data-ap]').forEach(b => b.onclick = () => openAdmin('approve', { email: b.dataset.ap }));
+  $('app').querySelectorAll('[data-rj]').forEach(b => b.onclick = () => openAdmin('reject', { email: b.dataset.rj }));
+  $('app').querySelectorAll('[data-tg]').forEach(b => b.onclick = () => openAdmin('toggle', { email: b.dataset.tg }));
+  if ($('pub')) $('pub').onclick = () => {
+    if (!confirmPublish) { confirmPublish = true; render(); return; }
+    openAdmin('publish').then(() => api('stages').then(s => setStages(s.sheets, s.version))).then(() => toast('Етапи оновлено для всіх'));
+  };
+  if ($('chk')) $('chk').onclick = () => openAdmin('check');
+  if ($('mon')) $('mon').onchange = e => { if (e.target.value) { admMonth = e.target.value; openAdmin(); } };
+}
+
+/* ---------- інше ---------- */
+async function copy(t) {
+  try { await navigator.clipboard.writeText(t); toast('Текст скопійовано'); return; } catch (e) {}
+  try { const a = document.createElement('textarea'); a.value = t; a.style.position = 'fixed'; a.style.opacity = '0'; document.body.appendChild(a); a.select(); const ok = document.execCommand('copy'); a.remove(); toast(ok ? 'Текст скопійовано' : 'Не вдалося скопіювати'); } catch (e) { toast('Не вдалося скопіювати'); }
+}
+function renderMsg(title, text) {
+  head('Облік етапів', ''); setBar('');
+  $('app').innerHTML = '<div class="card"><p class="big"><b>' + esc(title) + '</b></p><p>' + esc(text) + '</p><button class="cp" id="again" type="button">Спробувати ще раз</button></div>';
+  $('again').onclick = start;
+}
+function render() {
+  if (view === 'login') return renderLogin();
+  if (view === 'join') return renderJoin();
+  if (view === 'pending') return renderPending();
+  if (view === 'off') return renderOff();
+  if (view === 'add') return renderAdd();
+  if (view === 'hist') return renderHist();
+  if (view === 'admin') return renderAdmin();
+  if (view === 'error') return renderMsg('Немає зв\u2019язку з сервером', 'Перевір інтернет і спробуй ще раз.');
+  if (view === 'loading') { head('Облік етапів', ''); setBar(''); $('app').innerHTML = '<div class="card empty">Завантаження…</div>'; return; }
+  renderDay();
+}
+if (API_URL.indexOf('ВСТАВ') === 0 || CLIENT_ID.indexOf('ВАШ') === 0) renderMsg('Сторінку ще не налаштовано', 'Впиши API_URL і CLIENT_ID на початку файлу index.html (див. інструкцію).');
+else { initGoogle(); start(); }
+}
+</script>
+</body></html>
